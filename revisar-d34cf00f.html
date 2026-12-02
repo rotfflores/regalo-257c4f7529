@@ -288,7 +288,7 @@ a { color: inherit; }
 .btn--whatsapp { background: linear-gradient(180deg, #31D873, #1EA952); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
 .btn--whatsapp svg { flex: none; width: 19px; height: 19px; }
 .contenido > * { transition: filter .9s, opacity .9s; }
-.contenido--bloqueado > :not(.regalo3d) { filter: blur(14px); opacity: .3; pointer-events: none; user-select: none; }
+.contenido--bloqueado > :not(.regalo3d):not(.voz) { filter: blur(14px); opacity: .3; pointer-events: none; user-select: none; }
 .tocadiscos { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, #3B3029, #221B17); color: #F7EEDF; font-family: var(--f-ui); box-shadow: 0 14px 30px rgba(46,38,32,.35); }
 .tocadiscos__disco { flex: none; width: 66px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, #C99A93 0 23%, #111 24% 27%, transparent 28%), repeating-radial-gradient(circle, #2A2A2A 0 1px, #161616 1px 3px); box-shadow: 0 0 0 2px rgba(255,255,255,.08); }
 .tocadiscos__etiqueta { color: #fff; font-size: .8rem; }
@@ -1006,6 +1006,7 @@ const CONFIG = {
 const DIAS = [
   // ── Semana 1 · RECORDAR ───────────────────────────────────────────────
   { dia: 1, tipo: 'vale', titulo: 'Un día de casa de jengibre',
+    voz: { titulo: 'Bienvenido a tu regalo', audio: 'media/audio-bienvenida.mp3', dedicatoria: 'Escúchame primero' },
     regalo: { modelo: 'casaJengibre', nombre: 'Casa de jengibre', nota: 'La primera casita de la temporada. La de verdad la armamos juntos.' },
     vale: { titulo: 'Un día de casa de jengibre', detalle: 'Armamos y decoramos juntos una casita de jengibre de verdad.',
       incluye: ['El kit completo: galletas, glaseado y dulces para decorar', 'Chocolate caliente y villancicos de fondo', 'Fotos del resultado (aunque se nos caiga el techo)'],
@@ -1114,7 +1115,7 @@ Cuando la veo me acuerdo de cómo empezó nuestra historia y de todo lo que hemo
       vigencia: 'Úsalo antes del Día de Reyes.' } },
 
   { dia: 21, regalo: { modelo: 'vela', nombre: 'Vela de la noche más larga', nota: 'Para encenderla juntos en la noche más larga del año.' }, tipo: 'carta', titulo: 'La noche más larga del año', firma: true,
-    audio: '',
+    voz: { titulo: 'Un audio para ti', audio: 'media/audio-noche-21.mp3', dedicatoria: 'Escúchame' },
     texto: `Hoy es el solsticio de invierno: la noche más larga del año.
 
 Y aun así, cuando estoy contigo, se me hace corta.
@@ -1528,6 +1529,7 @@ function renderizar(d) {
   const poner = (...nodos) => nodos.forEach((n) => { if (n) f.append(n); }); // ignora medios vacíos
   const falta = (que) => PRUEBA ? crear('p', { className: 'aviso-prueba', texto: `🛠️ Modo prueba: falta ${que} en la noche ${d.dia}. Este aviso no lo ve tu pareja.` }) : null;
   if (d.tipo === 'vale') { // pases y cupones: el cupón (y la postal si la noche tiene «postal: true»)
+    if (d.voz) poner(bloqueVoz(d.voz));
     if (d.regalo) poner(figuraRegalo(d));
     poner(bloqueVale(d));
     if (d.postal) poner(separador('Presume tu regalo'), bloquePostal(d));
@@ -1549,6 +1551,7 @@ function renderizar(d) {
   if (d.pasos?.length) poner(crear('section', {}, crear('h3', { className: 'subtitulo', texto: d.tipo === 'receta' ? 'Preparación' : 'Cómo hacerlo' }), crear('ol', { className: 'pasos' }, ...d.pasos.map((x) => crear('li', { html: nombres(x) })))));
   if (d.posdata) poner(crear('p', { className: 'pista', html: `<b>P. D.</b> ${nombres(d.posdata)}` }));
   if (d.firma) poner(crear('p', { className: 'firma', texto: `— ${CONFIG.de}` }));
+  if (d.voz) poner(bloqueVoz(d.voz));
   if (d.cancion?.portada) poner(crear('img', { className: 'caratula-dedicada', src: d.cancion.portada, alt: `Carátula de ${d.cancion.titulo}`, width: 400, height: 400 }));
   if (d.cancion) poner(bloqueCancion(d.cancion));
   if ('audio' in d) poner(d.audio ? crear('audio', { controls: true, preload: 'none', src: d.audio }) : falta('la nota de voz (campo audio)'));
@@ -1587,6 +1590,9 @@ function bloqueVideo(url, formato) {
   return crear('div', { className: `marco-video${formato === 'vertical' || formato === 'retrato' ? ` marco-video--${formato}` : ''}` }, yt
     ? crear('iframe', { src: `https://www.youtube-nocookie.com/embed/${yt}?rel=0`, title: 'Video', allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture', allowFullscreen: true, loading: 'lazy' })
     : crear('video', { src: url, poster: url.replace(/\.mp4$/i, '.jpg'), controls: true, playsInline: true, preload: 'metadata' }));
+}
+function bloqueVoz(v) { // nota de voz con el mismo reproductor de la canción
+  return crear('div', { className: 'voz' }, bloqueCancion({ ...v, artista: `De ${CONFIG.de}` }));
 }
 function bloqueCancion(c) { // la canción suena aquí mismo, sin mandarte a Spotify
   const disco = () => crear('span', { className: 'tocadiscos__disco', 'aria-hidden': 'true' }, crear('span', { className: 'tocadiscos__etiqueta', texto: '♥' }));
